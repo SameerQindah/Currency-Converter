@@ -20,9 +20,13 @@ const multiResults = document.getElementById("multiResults");
 const boardBody = document.getElementById("boardBody");
 const boardDate = document.getElementById("boardDate");
 const marginInput = document.getElementById("margin");
+const historyDays = document.getElementById("historyDays");
+const historyPair = document.getElementById("historyPair");
+const historyInfo = document.getElementById("historyInfo");
 
 let rates = null;
 let ratesDate = "";
+let chart = null;
 
 async function loadRates() {
     const response = await fetch("/api/rates");
@@ -140,6 +144,111 @@ function showAllCurrencies(amount, from) {
     multiResults.appendChild(table);
 }
 
+function formatDay(date) {
+    return date.toISOString().slice(0, 10);
+}
+
+function clearChart(message) {
+    if (chart) {
+        chart.destroy();
+        chart = null;
+    }
+    historyInfo.textContent = message;
+}
+
+async function loadHistory() {
+    const from = fromSelect.value;
+    const to = toSelect.value;
+    const days = Number(historyDays.value);
+
+    historyPair.textContent = from + " to " + to;
+
+    if (from === to) {
+        clearChart("Pick two different currencies to see the history.");
+        return;
+    }
+
+    if (from === "JOD" || to === "JOD") {
+        clearChart("Frankfurter does not have the Jordanian Dinar, so there is no history for this pair.");
+        return;
+    }
+
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - days);
+
+    const url = `https://api.frankfurter.dev/v1/${formatDay(start)}..${formatDay(end)}?base=${from}&symbols=${to}`;
+
+    historyInfo.textContent = "Loading history...";
+
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Request failed");
+        }
+
+        const labels = Object.keys(data.rates);
+        const values = labels.map(day => data.rates[day][to]);
+
+        if (values.length === 0) {
+            clearChart("No data for this period.");
+            return;
+        }
+
+        drawChart(labels, values, from + " to " + to);
+
+        const first = values[0];
+        const last = values[values.length - 1];
+        const change = (last - first) / first * 100;
+        const direction = change >= 0 ? "went up" : "went down";
+
+        historyInfo.textContent =
+            `1 ${from} was ${first.toFixed(4)} ${to} on ${labels[0]} and ${last.toFixed(4)} ${to} on ${labels[labels.length - 1]}. ` +
+            `It ${direction} ${Math.abs(change).toFixed(2)}% in this period.`;
+    } catch (error) {
+        clearChart("Could not load history: " + error.message);
+    }
+}
+
+function drawChart(labels, values, title) {
+    if (typeof Chart === "undefined") {
+        historyInfo.textContent = "Chart library did not load.";
+        return;
+    }
+
+    if (chart) {
+        chart.destroy();
+    }
+
+    chart = new Chart(document.getElementById("historyChart"), {
+        type: "line",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: title,
+                data: values,
+                borderColor: "#f1c75b",
+                backgroundColor: "rgba(241, 199, 91, 0.15)",
+                fill: true,
+                pointRadius: 0,
+                tension: 0.2
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                x: { ticks: { color: "#c4b994", maxTicksLimit: 8 }, grid: { color: "rgba(255,255,255,0.05)" } },
+                y: { ticks: { color: "#c4b994" }, grid: { color: "rgba(255,255,255,0.08)" } }
+            }
+        }
+    });
+}
+
 convertBtn.addEventListener("click", convert);
 
 amountInput.addEventListener("keydown", function (event) {
@@ -156,7 +265,12 @@ swapBtn.addEventListener("click", function () {
     if (rates) {
         convert();
     }
+    loadHistory();
 });
+
+fromSelect.addEventListener("change", loadHistory);
+toSelect.addEventListener("change", loadHistory);
+historyDays.addEventListener("change", loadHistory);
 
 marginInput.addEventListener("input", function () {
     if (rates) {
@@ -173,3 +287,5 @@ loadRates()
         boardDate.textContent = "Could not load rates";
         result.textContent = "Error: " + error.message;
     });
+
+loadHistory();

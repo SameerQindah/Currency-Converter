@@ -87,12 +87,29 @@
                 </div>
             </section>
         </div>
+
+        <section class="card" id="historySection">
+            <div class="card-top">
+                <h2>Rate history: <span id="historyPair">USD to ILS</span></h2>
+                <select id="historyDays">
+                    <option value="7">Last 7 days</option>
+                    <option value="30" selected>Last 30 days</option>
+                    <option value="90">Last 90 days</option>
+                    <option value="365">Last year</option>
+                </select>
+            </div>
+            <div class="chart-box">
+                <canvas id="historyChart"></canvas>
+            </div>
+            <p id="historyInfo" class="muted"></p>
+        </section>
     </main>
 
     <footer>
         University project for COM4381 at Birzeit University. This is not an official website of Al Amana Exchange.
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

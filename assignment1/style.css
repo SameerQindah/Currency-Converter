@@ -220,6 +220,34 @@ button:disabled {
     text-align: center;
 }
 
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+
+.card-top h2 {
+    margin: 0;
+}
+
+.card-top select {
+    width: auto;
+    font-size: 14px;
+    padding: 6px;
+}
+
+#historyPair {
+    color: white;
+}
+
+.chart-box {
+    position: relative;
+    height: 300px;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
