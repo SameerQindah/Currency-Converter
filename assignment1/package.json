@@ -1,14 +1,14 @@
 {
   "name": "assignment1",
   "version": "1.0.0",
-  "description": "- **Course:** COM4381 – Web Services Technologies - **Assignment:** Project 1 – Consuming RESTful Web Service APIs - **University:** Birzeit University - **Semester:** First Semester 2026/2027",
-  "main": "script.js",
+  "description": "Currency converter for an exchange shop using the Fixer, Frankfurter and Gold APIs",
+  "main": "server.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Sameer Ayman, Laith Amro",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
