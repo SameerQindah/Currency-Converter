@@ -254,6 +254,36 @@ button:disabled {
     font-weight: bold;
 }
 
+.verdict {
+    font-size: 26px;
+    font-weight: bold;
+    text-align: center;
+    padding: 14px;
+    border-radius: 8px;
+    margin: 10px 0;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.verdict.buy {
+    background: rgba(127, 209, 127, 0.2);
+    color: #7fd17f;
+}
+
+.verdict.sell {
+    background: rgba(255, 122, 107, 0.2);
+    color: #ff7a6b;
+}
+
+.verdict.wait {
+    color: #f1c75b;
+}
+
+#reasons {
+    margin: 0 0 18px;
+    padding-left: 20px;
+    line-height: 1.6;
+}
+
 .chart-box {
     position: relative;
     height: 300px;

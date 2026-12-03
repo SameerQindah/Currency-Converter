@@ -25,6 +25,8 @@ const historyPair = document.getElementById("historyPair");
 const historyInfo = document.getElementById("historyInfo");
 const goldBody = document.getElementById("goldBody");
 const goldInfo = document.getElementById("goldInfo");
+const verdictBox = document.getElementById("verdict");
+const reasonsList = document.getElementById("reasons");
 
 const apiLog = document.getElementById("apiLog");
 
@@ -34,6 +36,7 @@ let rates = null;
 let ratesDate = "";
 let chart = null;
 let historyRequest = 0;
+let adviceChart = null;
 
 async function callApi(name, url) {
     const startTime = Date.now();
@@ -370,6 +373,184 @@ swapBtn.addEventListener("click", function () {
     loadHistory();
 });
 
+function dailyChanges(values) {
+    const changes = [];
+
+    for (let i = 1; i < values.length; i++) {
+        changes.push((values[i] - values[i - 1]) / values[i - 1]);
+    }
+
+    return changes;
+}
+
+function correlation(a, b) {
+    const meanA = a.reduce((sum, x) => sum + x, 0) / a.length;
+    const meanB = b.reduce((sum, x) => sum + x, 0) / b.length;
+
+    let top = 0;
+    let sumA = 0;
+    let sumB = 0;
+
+    for (let i = 0; i < a.length; i++) {
+        top += (a[i] - meanA) * (b[i] - meanB);
+        sumA += (a[i] - meanA) ** 2;
+        sumB += (b[i] - meanB) ** 2;
+    }
+
+    if (sumA === 0 || sumB === 0) {
+        return 0;
+    }
+
+    return top / Math.sqrt(sumA * sumB);
+}
+
+async function loadAdvice() {
+    try {
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - 30);
+
+        const [goldData, dollarData] = await Promise.all([
+            callApi("Gold API history (through our server)", "/api/gold-history"),
+            callApi("Frankfurter (dollar for gold advice)",
+                `https://api.frankfurter.dev/v1/${formatDay(start)}..${formatDay(end)}?base=USD&symbols=ILS`)
+        ]);
+
+        const goldByDay = {};
+        goldData.prices.forEach(item => {
+            if (Number.isFinite(item.price)) {
+                goldByDay[item.day] = item.price;
+            }
+        });
+
+        const days = Object.keys(dollarData.rates).filter(day => goldByDay[day]);
+
+        if (days.length < 5) {
+            throw new Error("not enough days to compare");
+        }
+
+        const gold = days.map(day => goldByDay[day]);
+        const dollar = days.map(day => dollarData.rates[day].ILS);
+
+        const r = correlation(dailyChanges(gold), dailyChanges(dollar));
+
+        const goldNow = gold[gold.length - 1];
+        const goldAverage = gold.reduce((sum, x) => sum + x, 0) / gold.length;
+        const goldVsAverage = (goldNow - goldAverage) / goldAverage * 100;
+
+        const lastWeek = dollar.slice(-6);
+        const dollarWeek = (lastWeek[lastWeek.length - 1] - lastWeek[0]) / lastWeek[0] * 100;
+
+        let score = 0;
+        const reasons = [];
+
+        if (goldVsAverage < -1) {
+            score++;
+            reasons.push(`Gold is ${Math.abs(goldVsAverage).toFixed(1)}% below its 30 day average, so it is cheaper than usual.`);
+        } else if (goldVsAverage > 1) {
+            score--;
+            reasons.push(`Gold is ${goldVsAverage.toFixed(1)}% above its 30 day average, so it is more expensive than usual.`);
+        } else {
+            reasons.push(`Gold is close to its 30 day average (${goldVsAverage.toFixed(1)}%).`);
+        }
+
+        const dollarText =
+            `The dollar went ${dollarWeek >= 0 ? "up" : "down"} ${Math.abs(dollarWeek).toFixed(1)}% against the shekel in the last week`;
+
+        if (Math.abs(r) >= 0.3) {
+            const together = r > 0;
+            const goldUp = together ? dollarWeek > 0 : dollarWeek < 0;
+
+            score += goldUp ? 1 : -1;
+            reasons.push(
+                `${dollarText}. This month gold moved ${together ? "together with" : "the opposite way of"} the dollar ` +
+                `(correlation ${r.toFixed(2)}), so gold might go ${goldUp ? "up" : "down"} next.`
+            );
+        } else {
+            reasons.push(
+                `${dollarText}, but this month gold and the dollar were not really linked (correlation ${r.toFixed(2)}), ` +
+                "so the dollar does not tell us much."
+            );
+        }
+
+        if (score > 0) {
+            verdictBox.textContent = "Buy gold now  |  اشتري ذهب";
+            verdictBox.className = "verdict buy";
+        } else if (score < 0) {
+            verdictBox.textContent = "Sell gold now  |  بيع ذهب";
+            verdictBox.className = "verdict sell";
+        } else {
+            verdictBox.textContent = "Wait for now  |  انتظر";
+            verdictBox.className = "verdict wait";
+        }
+
+        reasonsList.textContent = "";
+        reasons.forEach(text => {
+            const li = document.createElement("li");
+            li.textContent = text;
+            reasonsList.appendChild(li);
+        });
+
+        drawAdviceChart(days, gold, dollar);
+    } catch (error) {
+        verdictBox.textContent = "Could not load the gold advice";
+        verdictBox.className = "verdict";
+        reasonsList.innerHTML = "";
+        const li = document.createElement("li");
+        li.textContent = error.message;
+        reasonsList.appendChild(li);
+    }
+}
+
+function drawAdviceChart(days, gold, dollar) {
+    if (typeof Chart === "undefined") {
+        return;
+    }
+
+    if (adviceChart) {
+        adviceChart.destroy();
+    }
+
+    const goldPercent = gold.map(x => (x / gold[0] - 1) * 100);
+    const dollarPercent = dollar.map(x => (x / dollar[0] - 1) * 100);
+
+    adviceChart = new Chart(document.getElementById("adviceChart"), {
+        type: "line",
+        data: {
+            labels: days,
+            datasets: [
+                {
+                    label: "Gold (USD per ounce)",
+                    data: goldPercent,
+                    borderColor: "#f1c75b",
+                    pointRadius: 0,
+                    tension: 0.2
+                },
+                {
+                    label: "Dollar (ILS per USD)",
+                    data: dollarPercent,
+                    borderColor: "#7fb8ff",
+                    pointRadius: 0,
+                    tension: 0.2
+                }
+            ]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: "#e7d5aa" } }
+            },
+            scales: {
+                x: { ticks: { color: "#c4b994", maxTicksLimit: 8 }, grid: { color: "rgba(255,255,255,0.05)" } },
+                y: {
+                    ticks: { color: "#c4b994", callback: value => value.toFixed(1) + "%" },
+                    grid: { color: "rgba(255,255,255,0.08)" }
+                }
+            }
+        }
+    });
+}
+
 fromSelect.addEventListener("change", loadHistory);
 toSelect.addEventListener("change", loadHistory);
 historyDays.addEventListener("change", loadHistory);
@@ -392,3 +573,4 @@ loadRates()
     .finally(loadGold);
 
 loadHistory();
+loadAdvice();
