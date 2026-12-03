@@ -76,7 +76,7 @@ You need Node.js 18 or newer.
    npm install
    ```
 
-3. Make a file called `.env` in the `assignment1` folder and put your Fixer key in it (you can get a free key from https://fixer.io):
+3. The `.env` file with our Fixer key is already in the folder. If you want to use your own key (you can get a free one from https://fixer.io), change the line inside it:
 
    ```env
    FIXER_API_KEY=YOUR_API_KEY
@@ -92,7 +92,7 @@ You need Node.js 18 or newer.
 
 If the Fixer key is missing or wrong, the board and the converter show an error, but the history chart and gold prices still work because they do not go through our server.
 
-The `.env` file is in `.gitignore` so the key never gets uploaded to GitHub.
+We kept the `.env` file in the repo because the repo is private, so the project runs right after cloning. The key is still only used by the server and is never sent to the browser.
 
 ## Files
 
