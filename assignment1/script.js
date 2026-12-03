@@ -27,6 +27,7 @@ const historyInfo = document.getElementById("historyInfo");
 let rates = null;
 let ratesDate = "";
 let chart = null;
+let historyRequest = 0;
 
 async function loadRates() {
     const response = await fetch("/api/rates");
@@ -162,6 +163,7 @@ async function loadHistory() {
     const days = Number(historyDays.value);
 
     historyPair.textContent = from + " to " + to;
+    historyRequest++;
 
     if (from === to) {
         clearChart("Pick two different currencies to see the history.");
@@ -180,10 +182,15 @@ async function loadHistory() {
     const url = `https://api.frankfurter.dev/v1/${formatDay(start)}..${formatDay(end)}?base=${from}&symbols=${to}`;
 
     historyInfo.textContent = "Loading history...";
+    const requestNumber = ++historyRequest;
 
     try {
         const response = await fetch(url);
         const data = await response.json();
+
+        if (requestNumber !== historyRequest) {
+            return;
+        }
 
         if (!response.ok) {
             throw new Error(data.message || "Request failed");
@@ -208,7 +215,9 @@ async function loadHistory() {
             `1 ${from} was ${first.toFixed(4)} ${to} on ${labels[0]} and ${last.toFixed(4)} ${to} on ${labels[labels.length - 1]}. ` +
             `It ${direction} ${Math.abs(change).toFixed(2)}% in this period.`;
     } catch (error) {
-        clearChart("Could not load history: " + error.message);
+        if (requestNumber === historyRequest) {
+            clearChart("Could not load history: " + error.message);
+        }
     }
 }
 
