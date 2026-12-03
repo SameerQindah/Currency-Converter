@@ -1,124 +1,125 @@
-
-/* ==================================
-   AL AMANA EXCHANGE
-   Smart Currency Converter
-================================== */
-
-/* General Styling */
-
 * {
     box-sizing: border-box;
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
     background: linear-gradient(135deg, #121212, #29251a, #403211);
+    background-attachment: fixed;
     min-height: 100vh;
     margin: 0;
-    padding: 35px 15px;
-
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-
+    padding: 30px 15px;
     color: white;
 }
 
-/* ==================================
-   Branding & Logo
-================================== */
+main {
+    max-width: 1000px;
+    margin: 0 auto;
+}
 
 .brand-header {
-    text-align: center;
-    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    margin-bottom: 30px;
 }
 
 .brand-logo {
-    width: 150px;
-    height: 150px;
+    width: 110px;
+    height: 110px;
     object-fit: cover;
     border-radius: 50%;
-    display: block;
-    margin: 0 auto 20px;
     border: 3px solid #d9ac36;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
-h1 {
-    font-size: 36px;
-    text-align: center;
-    margin-bottom: 10px;
-}
-
 .brand-header h1 {
+    font-size: 34px;
     color: #f1c75b;
-    margin-bottom: 8px;
+    margin: 0;
 }
 
 .brand-arabic {
-    font-size: 24px;
-    color: white;
-    margin: 8px 0;
+    font-size: 22px;
+    font-weight: normal;
+    margin: 4px 0;
 }
 
-.brand-header p {
-    margin: 12px 0;
-    color: #e7d5aa;
-}
-
-.brand-header small {
-    display: block;
+.brand-place {
+    margin: 0;
     color: #c4b994;
-    font-size: 12px;
-    margin-bottom: 15px;
+    font-size: 14px;
 }
 
-/* ==================================
-   Text & Form Elements
-================================== */
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
 
-p {
-    text-align: center;
-    font-size: 16px;
-    margin-bottom: 30px;
+.card {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(217, 172, 54, 0.35);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 20px;
+}
+
+.grid .card {
+    margin-bottom: 0;
+}
+
+.card h2 {
+    margin: 0 0 15px;
+    font-size: 20px;
+    color: #f1c75b;
 }
 
 label {
     display: block;
-    margin-top: 15px;
-    margin-bottom: 8px;
+    margin: 12px 0 6px;
     font-weight: bold;
+    font-size: 14px;
 }
 
 input,
 select {
-    width: 320px;
-    max-width: 90vw;
-    padding: 12px;
+    width: 100%;
+    padding: 10px;
     border: none;
-    border-radius: 8px;
+    border-radius: 6px;
     font-size: 16px;
 }
 
-/* ==================================
-   Buttons
-================================== */
-
-button {
-    margin-top: 25px;
-    padding: 14px 40px;
-    border: none;
-    border-radius: 8px;
-    font-size: 18px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
+.pair {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
 }
 
-/* Convert Button */
+.pair > div {
+    flex: 1;
+}
+
+button {
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
 #convertBtn {
+    width: 100%;
+    margin-top: 18px;
+    padding: 12px;
     background-color: #d9ac36;
     color: #181818;
 }
@@ -127,140 +128,71 @@ button {
     background-color: #f1c75b;
 }
 
-/* Swap Button */
-
 #swapBtn {
-    background-color: transparent;
+    padding: 8px 12px;
+    font-size: 20px;
+    background: transparent;
     color: #f1c75b;
     border: 2px solid #d9ac36;
-    padding: 12px 25px;
-    font-size: 16px;
 }
 
 #swapBtn:hover {
     background-color: rgba(217, 172, 54, 0.15);
 }
 
-button:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-/* ==================================
-   Conversion Result
-================================== */
-
 #result {
-    margin-top: 30px;
-    padding: 20px;
+    margin: 18px 0 6px;
+    padding: 15px;
     background: rgba(217, 172, 54, 0.18);
     border: 1px solid #d9ac36;
-    border-radius: 10px;
+    border-radius: 8px;
     text-align: center;
-    font-size: 24px;
-    color: white;
+    font-size: 22px;
 }
 
-/* Last Updated */
-
-#lastUpdated {
-    margin-top: 10px;
+#lastUpdated,
+.muted {
+    color: #c4b994;
     font-size: 14px;
-    color: #e7d5aa;
     text-align: center;
 }
 
-/* ==================================
-   Multi-Currency Converter
-================================== */
-
-#multiTitle {
-    margin-top: 35px;
-    font-size: 24px;
-    text-align: center;
-}
-
-#multiResults {
-    width: 420px;
-    max-width: 90vw;
-    margin: 15px auto 30px;
-    text-align: center;
-}
-
-#multiResults table {
+table {
     width: 100%;
     border-collapse: collapse;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    overflow: hidden;
 }
 
-#multiResults th,
-#multiResults td {
-    padding: 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+th,
+td {
+    padding: 9px 8px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+th {
+    color: #e7d5aa;
+    font-size: 14px;
+}
+
+footer {
     text-align: center;
+    color: #a39b80;
+    font-size: 13px;
+    margin-top: 10px;
 }
 
-#multiResults th {
-    background: rgba(217, 172, 54, 0.35);
-    color: white;
+@media (max-width: 750px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .brand-header {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+tr.selected td {
+    color: #f1c75b;
     font-weight: bold;
-}
-
-#multiResults tr:last-child td {
-    border-bottom: none;
-}
-
-#multiResults tr:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-
-/* ==================================
-   Responsive Design
-================================== */
-
-@media (max-width: 600px) {
-
-    body {
-        padding: 25px 12px;
-    }
-
-    h1 {
-        font-size: 28px;
-    }
-
-    .brand-logo {
-        width: 120px;
-        height: 120px;
-    }
-
-    .brand-arabic {
-        font-size: 20px;
-    }
-
-    input,
-    select {
-        width: 100%;
-        max-width: 320px;
-    }
-
-    #result {
-        font-size: 20px;
-        padding: 15px;
-    }
-
-    #multiTitle {
-        font-size: 21px;
-    }
-
-    #multiResults {
-        width: 100%;
-    }
-
-    #multiResults th,
-    #multiResults td {
-        padding: 10px;
-        font-size: 14px;
-    }
 }

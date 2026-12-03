@@ -1,17 +1,33 @@
+const currencies = ["USD", "EUR", "ILS", "JOD", "GBP"];
 
+const amountInput = document.getElementById("amount");
+const fromSelect = document.getElementById("fromCurrency");
+const toSelect = document.getElementById("toCurrency");
 const convertBtn = document.getElementById("convertBtn");
 const swapBtn = document.getElementById("swapBtn");
 const result = document.getElementById("result");
 const lastUpdated = document.getElementById("lastUpdated");
 const multiResults = document.getElementById("multiResults");
 
-const currencies = ["USD", "EUR", "ILS", "JOD", "GBP"];
+let rates = null;
+let ratesDate = "";
 
-convertBtn.addEventListener("click", async function () {
+async function loadRates() {
+    const response = await fetch("/api/rates");
+    const data = await response.json();
 
-    const amount = Number(document.getElementById("amount").value);
-    const from = document.getElementById("fromCurrency").value;
-    const to = document.getElementById("toCurrency").value;
+    if (!response.ok) {
+        throw new Error(data.error || "API request failed");
+    }
+
+    rates = { EUR: 1, ...data.rates };
+    ratesDate = data.date;
+}
+
+async function convert() {
+    const amount = Number(amountInput.value);
+    const from = fromSelect.value;
+    const to = toSelect.value;
 
     if (!Number.isFinite(amount) || amount <= 0) {
         result.textContent = "Please enter a valid amount.";
@@ -21,37 +37,23 @@ convertBtn.addEventListener("click", async function () {
     }
 
     result.textContent = "Loading...";
-    lastUpdated.textContent = "";
-    multiResults.textContent = "";
     convertBtn.disabled = true;
 
     try {
-        const response = await fetch("/api/rates");
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "API request failed");
+        if (!rates) {
+            await loadRates();
         }
 
-        const rates = { EUR: 1, ...data.rates };
-
-        const fromRate = rates[from];
-        const toRate = rates[to];
-
-        if (!fromRate || !toRate) {
+        if (!rates[from] || !rates[to]) {
             throw new Error("Currency rate not available");
         }
 
-        const convertedAmount = amount * (toRate / fromRate);
+        const convertedAmount = amount * (rates[to] / rates[from]);
 
-        result.textContent =
-            `${amount} ${from} = ${convertedAmount.toFixed(2)} ${to}`;
+        result.textContent = `${amount} ${from} = ${convertedAmount.toFixed(2)} ${to}`;
+        lastUpdated.textContent = "Last updated: " + ratesDate;
 
-        lastUpdated.textContent =
-            "Last Updated: " + data.date;
-
-        showAllCurrencies(amount, from, rates);
-
+        showAllCurrencies(amount, from);
     } catch (error) {
         result.textContent = "Error: " + error.message;
         lastUpdated.textContent = "";
@@ -59,18 +61,15 @@ convertBtn.addEventListener("click", async function () {
     } finally {
         convertBtn.disabled = false;
     }
-});
+}
 
-
-function showAllCurrencies(amount, from, rates) {
-
+function showAllCurrencies(amount, from) {
     multiResults.textContent = "";
 
     const table = document.createElement("table");
-
     const header = document.createElement("tr");
 
-    ["Currency", "Converted Amount"].forEach(text => {
+    ["Currency", "Amount"].forEach(text => {
         const th = document.createElement("th");
         th.textContent = text;
         header.appendChild(th);
@@ -79,19 +78,20 @@ function showAllCurrencies(amount, from, rates) {
     table.appendChild(header);
 
     currencies.forEach(currency => {
-
-        const convertedAmount =
-            amount * (rates[currency] / rates[from]);
+        const convertedAmount = amount * (rates[currency] / rates[from]);
 
         const row = document.createElement("tr");
-
         const currencyCell = document.createElement("td");
-        currencyCell.textContent = currency;
-
         const amountCell = document.createElement("td");
+
+        currencyCell.textContent = currency;
         amountCell.textContent = Number.isFinite(convertedAmount)
             ? convertedAmount.toFixed(2)
             : "Not available";
+
+        if (currency === from) {
+            row.className = "selected";
+        }
 
         row.appendChild(currencyCell);
         row.appendChild(amountCell);
@@ -101,18 +101,26 @@ function showAllCurrencies(amount, from, rates) {
     multiResults.appendChild(table);
 }
 
+convertBtn.addEventListener("click", convert);
+
+amountInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+        convert();
+    }
+});
 
 swapBtn.addEventListener("click", function () {
+    const temp = fromSelect.value;
+    fromSelect.value = toSelect.value;
+    toSelect.value = temp;
 
-    const fromCurrency = document.getElementById("fromCurrency");
-    const toCurrency = document.getElementById("toCurrency");
-
-    const temp = fromCurrency.value;
-
-    fromCurrency.value = toCurrency.value;
-    toCurrency.value = temp;
-
-    result.textContent = "Click Convert to see the new result.";
-    lastUpdated.textContent = "";
-    multiResults.textContent = "";
+    if (rates) {
+        convert();
+    }
 });
+
+loadRates()
+    .then(convert)
+    .catch(error => {
+        result.textContent = "Error: " + error.message;
+    });
