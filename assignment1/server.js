@@ -22,7 +22,7 @@ app.get("/api/rates", async (req, res) => {
     }
 
     if (cache && Date.now() - lastFetch < 3600000) {
-        return res.json(cache);
+        return res.json({ ...cache, cached: true });
     }
 
     try {
@@ -40,15 +40,18 @@ app.get("/api/rates", async (req, res) => {
             );
         }
 
+        url.searchParams.set("access_key", "HIDDEN");
+
         cache = {
             rates: data.rates,
             base: data.base,
-            date: data.date
+            date: data.date,
+            source: url.href
         };
 
         lastFetch = Date.now();
 
-        res.json(cache);
+        res.json({ ...cache, cached: false });
 
     } catch (error) {
         console.error("Fixer API error:", error.message);

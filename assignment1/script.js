@@ -26,6 +26,8 @@ const historyInfo = document.getElementById("historyInfo");
 const goldBody = document.getElementById("goldBody");
 const goldInfo = document.getElementById("goldInfo");
 
+const apiLog = document.getElementById("apiLog");
+
 const gramsInOunce = 31.1035;
 
 let rates = null;
@@ -33,13 +35,71 @@ let ratesDate = "";
 let chart = null;
 let historyRequest = 0;
 
-async function loadRates() {
-    const response = await fetch("/api/rates");
-    const data = await response.json();
+async function callApi(name, url) {
+    const startTime = Date.now();
+    let status = "failed";
+    let data = null;
 
-    if (!response.ok) {
-        throw new Error(data.error || "API request failed");
+    try {
+        const response = await fetch(url);
+        status = response.status;
+        data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || data.message || "Request failed with status " + status);
+        }
+
+        return data;
+    } catch (error) {
+        if (!data) {
+            data = { error: error.message };
+        }
+        throw error;
+    } finally {
+        addLogEntry(name, url, status, Date.now() - startTime, data);
     }
+}
+
+function addLogEntry(name, url, status, time, data) {
+    const fullUrl = new URL(url, window.location.href).href;
+    const entry = document.createElement("details");
+    const summary = document.createElement("summary");
+    const statusClass = status >= 200 && status < 300 ? "ok" : "bad";
+
+    summary.innerHTML = `
+        <span class="method">GET</span>
+        <span class="status ${statusClass}">${status}</span>
+        <strong>${name}</strong>
+        <span class="time">${time} ms</span>
+    `;
+
+    const urlLine = document.createElement("p");
+    urlLine.className = "url";
+    urlLine.textContent = fullUrl;
+
+    entry.appendChild(summary);
+    entry.appendChild(urlLine);
+
+    if (data && data.source) {
+        const sourceLine = document.createElement("p");
+        sourceLine.className = "url";
+        sourceLine.textContent = "Server called: " + data.source;
+        entry.appendChild(sourceLine);
+    }
+
+    const body = document.createElement("pre");
+    body.textContent = JSON.stringify(data, null, 2);
+    entry.appendChild(body);
+
+    apiLog.prepend(entry);
+
+    while (apiLog.children.length > 12) {
+        apiLog.lastElementChild.remove();
+    }
+}
+
+async function loadRates() {
+    const data = await callApi("Fixer (through our server)", "/api/rates");
 
     rates = { EUR: 1, ...data.rates };
     ratesDate = data.date;
@@ -189,15 +249,10 @@ async function loadHistory() {
     const requestNumber = ++historyRequest;
 
     try {
-        const response = await fetch(url);
-        const data = await response.json();
+        const data = await callApi("Frankfurter", url);
 
         if (requestNumber !== historyRequest) {
             return;
-        }
-
-        if (!response.ok) {
-            throw new Error(data.message || "Request failed");
         }
 
         const labels = Object.keys(data.rates);
@@ -264,11 +319,10 @@ function drawChart(labels, values, title) {
 
 async function loadGold() {
     try {
-        const response = await fetch("https://api.gold-api.com/price/XAU");
-        const data = await response.json();
+        const data = await callApi("Gold API", "https://api.gold-api.com/price/XAU");
 
-        if (!response.ok || !data.price) {
-            throw new Error(data.error || "Request failed");
+        if (!data.price) {
+            throw new Error("No price in the response");
         }
 
         const gramUsd = data.price / gramsInOunce;

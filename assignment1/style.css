@@ -259,6 +259,67 @@ button:disabled {
     height: 300px;
 }
 
+.left {
+    text-align: left;
+}
+
+#apiLog details {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: rgba(0, 0, 0, 0.3);
+}
+
+#apiLog summary {
+    cursor: pointer;
+    padding: 9px 12px;
+    font-size: 14px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.method {
+    font-weight: bold;
+    color: #7fd17f;
+}
+
+.status {
+    font-weight: bold;
+}
+
+.status.ok {
+    color: #7fd17f;
+}
+
+.status.bad {
+    color: #ff7a6b;
+}
+
+.time {
+    color: #a39b80;
+    margin-left: auto;
+}
+
+#apiLog .url {
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    word-break: break-all;
+    margin: 0;
+    padding: 0 12px 8px;
+    color: #e7d5aa;
+}
+
+#apiLog pre {
+    margin: 0;
+    padding: 10px 12px;
+    max-height: 260px;
+    overflow: auto;
+    font-size: 12px;
+    background: #0b0b0b;
+    border-radius: 0 0 6px 6px;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
