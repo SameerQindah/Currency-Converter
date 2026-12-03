@@ -18,6 +18,29 @@
     </header>
 
     <main>
+        <section class="board">
+            <div class="board-top">
+                <h2>Today's Rates <span>أسعار اليوم</span></h2>
+                <p id="boardDate">Loading rates...</p>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Currency</th>
+                        <th>We Buy <span>نشتري</span></th>
+                        <th>We Sell <span>نبيع</span></th>
+                    </tr>
+                </thead>
+                <tbody id="boardBody"></tbody>
+            </table>
+
+            <p class="board-note">
+                Prices are in shekels for one unit. Shop margin
+                <input type="number" id="margin" value="0.5" min="0" max="5" step="0.1"> %
+            </p>
+        </section>
+
         <div class="grid">
             <section class="card" id="converterSection">
                 <h2>Converter</h2>

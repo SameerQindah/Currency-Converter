@@ -1,4 +1,13 @@
 const currencies = ["USD", "EUR", "ILS", "JOD", "GBP"];
+const boardCurrencies = ["USD", "JOD", "EUR", "GBP"];
+
+const names = {
+    USD: "US Dollar",
+    EUR: "Euro",
+    ILS: "Shekel",
+    JOD: "Jordanian Dinar",
+    GBP: "British Pound"
+};
 
 const amountInput = document.getElementById("amount");
 const fromSelect = document.getElementById("fromCurrency");
@@ -8,6 +17,9 @@ const swapBtn = document.getElementById("swapBtn");
 const result = document.getElementById("result");
 const lastUpdated = document.getElementById("lastUpdated");
 const multiResults = document.getElementById("multiResults");
+const boardBody = document.getElementById("boardBody");
+const boardDate = document.getElementById("boardDate");
+const marginInput = document.getElementById("margin");
 
 let rates = null;
 let ratesDate = "";
@@ -22,6 +34,32 @@ async function loadRates() {
 
     rates = { EUR: 1, ...data.rates };
     ratesDate = data.date;
+}
+
+function showBoard() {
+    let margin = Number(marginInput.value);
+
+    if (!Number.isFinite(margin) || margin < 0) {
+        margin = 0;
+    }
+
+    boardBody.textContent = "";
+
+    boardCurrencies.forEach(code => {
+        const shekels = rates.ILS / rates[code];
+        const buy = shekels * (1 - margin / 100);
+        const sell = shekels * (1 + margin / 100);
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td><strong>${code}</strong><small>${names[code]}</small></td>
+            <td>${buy.toFixed(3)}</td>
+            <td>${sell.toFixed(3)}</td>
+        `;
+        boardBody.appendChild(row);
+    });
+
+    boardDate.textContent = "Updated " + ratesDate;
 }
 
 async function convert() {
@@ -42,6 +80,7 @@ async function convert() {
     try {
         if (!rates) {
             await loadRates();
+            showBoard();
         }
 
         if (!rates[from] || !rates[to]) {
@@ -119,8 +158,18 @@ swapBtn.addEventListener("click", function () {
     }
 });
 
+marginInput.addEventListener("input", function () {
+    if (rates) {
+        showBoard();
+    }
+});
+
 loadRates()
-    .then(convert)
+    .then(() => {
+        showBoard();
+        convert();
+    })
     .catch(error => {
+        boardDate.textContent = "Could not load rates";
         result.textContent = "Error: " + error.message;
     });
