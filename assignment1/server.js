@@ -61,6 +61,64 @@ app.get("/api/rates", async (req, res) => {
     }
 });
 
+const GOLD_KEY = process.env.GOLD_API_KEY;
+
+let goldCache = null;
+let goldLastFetch = 0;
+
+app.get("/api/gold-history", async (req, res) => {
+    if (!GOLD_KEY) {
+        return res.status(500).json({
+            error: "Gold API key is missing"
+        });
+    }
+
+    if (goldCache && Date.now() - goldLastFetch < 6 * 3600000) {
+        return res.json({ ...goldCache, cached: true });
+    }
+
+    try {
+        const end = Math.floor(Date.now() / 1000);
+        const start = end - 30 * 24 * 3600;
+
+        const url = new URL("https://api.gold-api.com/history");
+
+        url.searchParams.set("symbol", "XAU");
+        url.searchParams.set("startTimestamp", start);
+        url.searchParams.set("endTimestamp", end);
+        url.searchParams.set("groupBy", "day");
+        url.searchParams.set("aggregation", "avg");
+        url.searchParams.set("orderBy", "asc");
+
+        const response = await fetch(url, {
+            headers: { "x-api-key": GOLD_KEY }
+        });
+        const data = await response.json();
+
+        if (!response.ok || !Array.isArray(data)) {
+            throw new Error(data.error || "Gold API request failed");
+        }
+
+        goldCache = {
+            prices: data.map(item => ({
+                day: String(item.day).slice(0, 10),
+                price: Number(item.avg_price)
+            })),
+            source: url.href
+        };
+
+        goldLastFetch = Date.now();
+
+        res.json({ ...goldCache, cached: false });
+
+    } catch (error) {
+        console.error("Gold API error:", error.message);
+        res.status(502).json({
+            error: "Unable to retrieve gold history"
+        });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
