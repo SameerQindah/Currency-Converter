@@ -1,15 +1,16 @@
 # Smart Currency Converter (Al Amana Exchange)
 
 COM4381 Web Services Technologies, Birzeit University
+
 Project 1: Consuming RESTful Web Service APIs
+
 First Semester 2026/2027
 
 ## Team Members
 
-| Name | Student ID |
-|------|------------|
-| Sameer Ayman | 1221561 |
-| Laith Amro | 1230018 |
+Sameer Ayman, 1221561
+
+Laith Amro, 1230018
 
 ## About the project
 
@@ -38,7 +39,7 @@ We used three APIs. Fixer goes through our small Express server because it needs
 * Method: GET
 * Query parameters: `access_key` (our key) and `symbols=USD,ILS,JOD,GBP`
 * Response: JSON. The free plan always uses EUR as the base, so we calculate the other pairs from it (for example USD to ILS = rate of ILS / rate of USD).
-* Our server caches the result for one hour because the free plan only gives 100 requests per month. The page calls it through `GET /api/rates`.
+* Our server caches the result for one hour because the free plan has a small monthly request limit. The page calls it through `GET /api/rates`.
 
 ### 2. Frankfurter (rate history)
 
