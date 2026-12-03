@@ -243,6 +243,17 @@ button:disabled {
     color: white;
 }
 
+.card h2 .arabic {
+    font-weight: normal;
+    color: #a39b80;
+    margin-left: 6px;
+}
+
+#goldBody td:first-child {
+    color: #f1c75b;
+    font-weight: bold;
+}
+
 .chart-box {
     position: relative;
     height: 300px;

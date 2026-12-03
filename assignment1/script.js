@@ -23,6 +23,10 @@ const marginInput = document.getElementById("margin");
 const historyDays = document.getElementById("historyDays");
 const historyPair = document.getElementById("historyPair");
 const historyInfo = document.getElementById("historyInfo");
+const goldBody = document.getElementById("goldBody");
+const goldInfo = document.getElementById("goldInfo");
+
+const gramsInOunce = 31.1035;
 
 let rates = null;
 let ratesDate = "";
@@ -258,6 +262,41 @@ function drawChart(labels, values, title) {
     });
 }
 
+async function loadGold() {
+    try {
+        const response = await fetch("https://api.gold-api.com/price/XAU");
+        const data = await response.json();
+
+        if (!response.ok || !data.price) {
+            throw new Error(data.error || "Request failed");
+        }
+
+        const gramUsd = data.price / gramsInOunce;
+
+        goldBody.textContent = "";
+
+        [24, 21, 18].forEach(karat => {
+            const usd = gramUsd * karat / 24;
+            const row = document.createElement("tr");
+
+            row.innerHTML = `
+                <td>${karat}K</td>
+                <td>${usd.toFixed(2)}</td>
+                <td>${rates ? (usd * rates.ILS / rates.USD).toFixed(2) : "n/a"}</td>
+                <td>${rates ? (usd * rates.JOD / rates.USD).toFixed(2) : "n/a"}</td>
+            `;
+            goldBody.appendChild(row);
+        });
+
+        goldInfo.textContent =
+            `One ounce is ${data.price.toFixed(2)} USD right now (updated ${new Date(data.updatedAt).toLocaleString()}). ` +
+            "These are market prices, jewelers usually add a making fee on top.";
+    } catch (error) {
+        goldBody.innerHTML = `<tr><td colspan="4" class="muted">Could not load gold prices</td></tr>`;
+        goldInfo.textContent = error.message;
+    }
+}
+
 convertBtn.addEventListener("click", convert);
 
 amountInput.addEventListener("keydown", function (event) {
@@ -295,6 +334,7 @@ loadRates()
     .catch(error => {
         boardDate.textContent = "Could not load rates";
         result.textContent = "Error: " + error.message;
-    });
+    })
+    .finally(loadGold);
 
 loadHistory();
